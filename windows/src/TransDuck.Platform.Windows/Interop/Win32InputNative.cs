@@ -18,6 +18,9 @@ internal static class Win32InputNative
 
     [DllImport("user32.dll")]
     public static extern short GetAsyncKeyState(int virtualKey);
+
+    [DllImport("user32.dll")]
+    public static extern IntPtr GetForegroundWindow();
 }
 
 [StructLayout(LayoutKind.Sequential)]

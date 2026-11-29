@@ -90,6 +90,8 @@ internal static class AppStatusText
         {
             SelectionReadStatus.FallbackRequired => AppStrings.Get("selection.failure.fallback_required"),
             SelectionReadStatus.Cancelled => AppStrings.Get("selection.failure.cancelled"),
+            SelectionReadStatus.Failed when selection.UnsupportedClipboardFormats.Count > 0 =>
+                AppStrings.Get("selection.failure.clipboard_protected"),
             _ => AppStrings.Get("selection.failure.failed"),
         };
         var restoration = DescribeClipboardRestoration(selection.ClipboardRestoration);

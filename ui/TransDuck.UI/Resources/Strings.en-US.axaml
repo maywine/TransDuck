@@ -200,6 +200,7 @@
   <x:String x:Key="selection.success">Selection read through {0}. {1}</x:String>
   <x:String x:Key="selection.failure.fallback_required">The focused control does not expose a readable selection.</x:String>
   <x:String x:Key="selection.failure.failed">Could not read the current selection.</x:String>
+  <x:String x:Key="selection.failure.clipboard_protected">Copy the selection and paste it into the input box. The clipboard contains a format that could not be backed up.</x:String>
   <x:String x:Key="selection.failure.cancelled">Selection reading was cancelled.</x:String>
   <x:String x:Key="selection.failure.exception">Selection reading failed.</x:String>
   <x:String x:Key="selection.failure.with_restoration">{0} {1}</x:String>

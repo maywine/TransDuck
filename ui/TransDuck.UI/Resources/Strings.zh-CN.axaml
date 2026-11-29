@@ -200,6 +200,7 @@
   <x:String x:Key="selection.success">已通过 {0} 读取选区。{1}</x:String>
   <x:String x:Key="selection.failure.fallback_required">焦点控件没有可读取的选区。</x:String>
   <x:String x:Key="selection.failure.failed">未能读取当前选区。</x:String>
+  <x:String x:Key="selection.failure.clipboard_protected">请手动复制选区并粘贴到输入框。当前剪贴板包含无法备份的格式。</x:String>
   <x:String x:Key="selection.failure.cancelled">读取选区已取消。</x:String>
   <x:String x:Key="selection.failure.exception">读取选区失败。</x:String>
   <x:String x:Key="selection.failure.with_restoration">{0} {1}</x:String>

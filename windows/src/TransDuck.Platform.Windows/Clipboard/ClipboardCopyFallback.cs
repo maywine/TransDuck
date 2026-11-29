@@ -8,7 +8,7 @@ namespace TransDuck.Platform.Windows.Clipboard;
 /// </summary>
 public sealed class ClipboardCopyFallback
 {
-    private const int ModifierReleaseTimeoutMilliseconds = 300;
+    private const int ModifierReleaseTimeoutMilliseconds = 1500;
     private const int ModifierReleasePollMilliseconds = 15;
     private const int CopyWaitMilliseconds = 1000;
     private static readonly (int VirtualKey, string Name)[] ModifierKeys =
@@ -20,8 +20,17 @@ public sealed class ClipboardCopyFallback
         (Win32InputNative.VkRWin, "Right Win"),
     ];
 
-    public async Task<ClipboardCopyResult> TryReadAsync(CancellationToken cancellationToken)
+    public Task<ClipboardCopyResult> TryReadAsync(CancellationToken cancellationToken) =>
+        TryReadAsync(Win32InputNative.GetForegroundWindow(), cancellationToken);
+
+    internal async Task<ClipboardCopyResult> TryReadAsync(IntPtr sourceWindow, CancellationToken cancellationToken)
     {
+        if (sourceWindow == IntPtr.Zero || Win32InputNative.GetForegroundWindow() != sourceWindow ||
+            cancellationToken.IsCancellationRequested)
+        {
+            return ClipboardCopyResult.Cancelled([], ClipboardRestorationResult.NotAttempted());
+        }
+
         var capture = ClipboardSnapshot.TryCapture();
         if (!capture.Succeeded)
         {
@@ -47,7 +56,7 @@ public sealed class ClipboardCopyFallback
 
         try
         {
-            // WM_HOTKEY may arrive before the user physically releases Ctrl+Alt+D.
+            // WM_HOTKEY arrives on key-down, often before the user releases the shortcut.
             var modifierRelease = await WaitForModifierReleaseAsync(cancellationToken);
             if (!modifierRelease.IsReleased)
             {
@@ -66,6 +75,11 @@ public sealed class ClipboardCopyFallback
             return ClipboardCopyResult.Cancelled(
                 snapshot.UnsupportedFormatNames,
                 ClipboardRestorationResult.NotAttempted());
+        }
+
+        if (Win32InputNative.GetForegroundWindow() != sourceWindow || cancellationToken.IsCancellationRequested)
+        {
+            return ClipboardCopyResult.Cancelled([], ClipboardRestorationResult.NotAttempted());
         }
 
         if (Win32ClipboardNative.GetClipboardSequenceNumber() != snapshotSequence)
@@ -97,8 +111,14 @@ public sealed class ClipboardCopyFallback
             markerSequence = Win32ClipboardNative.GetClipboardSequenceNumber();
             markerWasWritten = true;
 
-            var sendResult = SendCopyShortcut();
-            if (!sendResult.Succeeded)
+            var sendResult = Win32InputNative.GetForegroundWindow() == sourceWindow
+                ? SendCopyShortcut()
+                : null;
+            if (sendResult is null)
+            {
+                result = ClipboardCopyResult.Cancelled([], ClipboardRestorationResult.NotAttempted());
+            }
+            else if (!sendResult.Succeeded)
             {
                 var copyFailure = sendResult.InputError == 0
                     ? "目标窗口未接受复制输入，可能受 UIPI 或控件策略限制。"
@@ -222,7 +242,8 @@ public sealed class ClipboardCopyFallback
         }
         while (DateTime.UtcNow < deadline);
 
-        return ModifierReleaseResult.TimedOut(GetPressedModifiers());
+        var remaining = GetPressedModifiers();
+        return remaining.Count == 0 ? ModifierReleaseResult.Success() : ModifierReleaseResult.TimedOut(remaining);
     }
 
     private static IReadOnlyList<string> GetPressedModifiers() => ModifierKeys
