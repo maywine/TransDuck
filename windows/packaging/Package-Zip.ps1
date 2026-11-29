@@ -342,6 +342,10 @@ try {
 }
 catch {
     $failureCode = 'zip_packaging_failed'
+    if ($env:GITHUB_ACTIONS -eq 'true') {
+        $line = $_.InvocationInfo.ScriptLineNumber
+        Write-Output "::error file=windows/packaging/Package-Zip.ps1,line=${line}::Windows ZIP packaging failed."
+    }
 }
 finally {
     if ($null -ne $stagingRoot) {

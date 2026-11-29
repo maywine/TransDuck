@@ -51,6 +51,8 @@ jobs:
     name: Build Windows package
     needs: version
     runs-on: windows-latest
+    env:
+      RELEASE_SDK_VERSION: '10.0.400'
 
     steps:
       - name: Check out tagged source
@@ -59,7 +61,17 @@ jobs:
       - name: Set up .NET 10 SDK
         uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
         with:
-          dotnet-version: '10.0.400'
+          dotnet-version: ${{ env.RELEASE_SDK_VERSION }}
+
+      - name: Select the Windows release SDK
+        shell: pwsh
+        run: |
+          @{ sdk = @{ version = $env:RELEASE_SDK_VERSION; rollForward = 'disable' } } |
+            ConvertTo-Json | Set-Content -LiteralPath global.json
+          $selected = dotnet --version
+          if ($selected -ne $env:RELEASE_SDK_VERSION) {
+            throw "Expected .NET SDK $env:RELEASE_SDK_VERSION, got $selected"
+          }
 
       - name: Verify packaging contract
         shell: pwsh
@@ -127,15 +139,13 @@ jobs:
             Write-Output '::error title=Test process failure::No failed test result was recorded; the test host may have exited unexpectedly.'
           }
 
-      - name: Package and audit portable ZIP
+      - name: Package portable ZIP
         shell: pwsh
-        run: |
-          $outputDirectory = Join-Path $PWD 'windows\packaging\artifacts'
-          $zipPath = Join-Path $outputDirectory 'TransDuck-Windows-x64.zip'
-          .\windows\packaging\Package-Zip.ps1 -OutputDirectory $outputDirectory
-          .\windows\packaging\Test-Package-Zip.ps1 `
-            -ZipPath $zipPath `
-            -OutputDirectory $outputDirectory
+        run: .\windows\packaging\Package-Zip.ps1
+
+      - name: Audit portable ZIP
+        shell: pwsh
+        run: .\windows\packaging\Test-Package-Zip.ps1
 
       - name: Upload Windows package
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
